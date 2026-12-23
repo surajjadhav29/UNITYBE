@@ -16,6 +16,7 @@ const carSchema = new mongoose.Schema(
     color: { type: String, required: true, trim: true, maxlength: 40 },
     description: { type: String, default: '', maxlength: 5000 },
     images: { type: [String], default: [] },
+    websiteSlug: { type: String, trim: true, maxlength: 120, unique: true, sparse: true },
     showOnWebsite: { type: Boolean, default: false },
     status: { type: String, enum: CAR_STATUSES, default: 'available' },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
@@ -40,7 +41,7 @@ function toPublicCar(doc) {
         : undefined;
 
   return {
-    id: doc._id.toString(),
+    id: doc.websiteSlug || doc._id.toString(),
     make: doc.make,
     model: doc.model,
     year: doc.year,

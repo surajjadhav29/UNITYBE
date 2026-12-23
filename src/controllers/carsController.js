@@ -1,20 +1,46 @@
 const { Car, FUEL_TYPES, TRANSMISSIONS, CAR_STATUSES, toPublicCar } = require('../models/Car');
 const { buildCarFilter, salespersonCanViewCar, parseOptionalBoolean } = require('../utils/carFilters');
 const { parsePagination, paginationMeta } = require('../utils/pagination');
-const { imageUrlsFromFiles } = require('../middleware/uploadCarImages');
+const {
+  resolveUploadedImageUrls,
+  parseImagesFromBody,
+  deleteCarImagesFromGit,
+} = require('../utils/gitCarImageUpload');
+
+function readBodyField(body, ...keys) {
+  for (const key of keys) {
+    if (body[key] != null && String(body[key]).trim() !== '') return body[key];
+  }
+  return undefined;
+}
+
+function normalizeCarStatus(raw) {
+  const status = String(raw).trim().toLowerCase();
+  if (status === 'inactive') return 'available';
+  return status;
+}
+
+function normalizeCarImagesList(images) {
+  if (!Array.isArray(images)) return [];
+  return images.map((url) => String(url).trim()).filter(Boolean);
+}
 
 function parseCarFields(body, { requireAll = false } = {}) {
-  const make = body.make != null ? String(body.make).trim() : '';
+  const makeRaw = readBodyField(body, 'make', 'brand');
+  const make = makeRaw != null ? String(makeRaw).trim() : '';
   const model = body.model != null ? String(body.model).trim() : '';
   const year = body.year != null ? Number(body.year) : NaN;
-  const price = body.price != null ? Number(body.price) : NaN;
-  const mileage = body.mileage != null ? Number(body.mileage) : NaN;
+  const priceRaw = readBodyField(body, 'price', 'sellingPrice');
+  const price = priceRaw != null ? Number(priceRaw) : NaN;
+  const mileageRaw = readBodyField(body, 'mileage', 'kilometres');
+  const mileage = mileageRaw != null ? Number(mileageRaw) : NaN;
   const fuelType = body.fuelType != null ? String(body.fuelType).trim().toLowerCase() : '';
   const transmission =
     body.transmission != null ? String(body.transmission).trim().toLowerCase() : '';
   const color = body.color != null ? String(body.color).trim() : '';
   const description = body.description != null ? String(body.description) : '';
-  const status = body.status != null ? String(body.status).trim().toLowerCase() : 'available';
+  const statusRaw = readBodyField(body, 'status', 'availability');
+  const status = statusRaw != null ? normalizeCarStatus(statusRaw) : 'available';
   const showOnWebsite = parseOptionalBoolean(body.showOnWebsite);
 
   if (requireAll) {
@@ -90,7 +116,8 @@ async function createCar(req, res) {
     return;
   }
 
-  const images = imageUrlsFromFiles(req.files);
+  const uploaded = await resolveUploadedImageUrls(req.files);
+  const images = normalizeCarImagesList(parseImagesFromBody(req.body, uploaded));
   const car = await Car.create({
     ...parsed.patch,
     images,
@@ -116,19 +143,15 @@ async function updateCar(req, res) {
 
   Object.assign(car, parsed.patch);
 
-  const newImages = imageUrlsFromFiles(req.files);
-  if (newImages.length) {
-    car.images = [...car.images, ...newImages];
-  }
-
-  if (req.body.images != null && typeof req.body.images === 'string') {
-    try {
-      const parsedImages = JSON.parse(req.body.images);
-      if (Array.isArray(parsedImages)) {
-        car.images = parsedImages.map(String);
-      }
-    } catch {
-      /* keep merged images */
+  const uploaded = await resolveUploadedImageUrls(req.files);
+  const hasImageBodyField =
+    (req.body.images != null && String(req.body.images).trim() !== '') ||
+    (req.body.image != null && String(req.body.image).trim() !== '');
+  if (uploaded.length || hasImageBodyField) {
+    if (hasImageBodyField) {
+      car.images = normalizeCarImagesList(parseImagesFromBody(req.body, uploaded));
+    } else if (uploaded.length) {
+      car.images = normalizeCarImagesList([...car.images, ...uploaded]);
     }
   }
 
@@ -137,13 +160,25 @@ async function updateCar(req, res) {
   res.json({ ok: true, car: toPublicCar(car) });
 }
 
+async function uploadCarImagesOnly(req, res) {
+  const files = req.files;
+  if (!files?.length) {
+    res.status(400).json({ ok: false, message: 'No images uploaded.' });
+    return;
+  }
+  const urls = await resolveUploadedImageUrls(files);
+  res.json({ ok: true, urls });
+}
+
 async function deleteCar(req, res) {
   const car = await Car.findById(req.params.id);
   if (!car) {
     res.status(404).json({ ok: false, message: 'Car not found.' });
     return;
   }
+  const imageUrls = [...car.images];
   await car.deleteOne();
+  await deleteCarImagesFromGit(imageUrls);
   res.json({ ok: true, message: 'Car deleted.' });
 }
 
@@ -170,4 +205,5 @@ module.exports = {
   updateCar,
   deleteCar,
   toggleWebsite,
+  uploadCarImagesOnly,
 };

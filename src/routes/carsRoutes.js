@@ -6,6 +6,7 @@ const {
   updateCar,
   deleteCar,
   toggleWebsite,
+  uploadCarImagesOnly,
 } = require('../controllers/carsController');
 const { authenticate } = require('../middleware/auth');
 const { requireModule } = require('../middleware/moduleAccess');
@@ -17,6 +18,12 @@ const router = express.Router();
 router.use(authenticate);
 
 router.get('/', requireModule('stock_vehicle'), asyncHandler(listCars));
+router.post(
+  '/upload-images',
+  requireModule('stock_vehicle'),
+  uploadCarImages.array('images', 12),
+  asyncHandler(uploadCarImagesOnly),
+);
 router.post(
   '/',
   requireModule('stock_vehicle'),

@@ -623,6 +623,23 @@ Image URLs are **relative paths** served from `GET http://localhost:5000/uploads
 
 ---
 
+## Git-backed car images (optional)
+
+When **`GIT_TOKEN`** and **`GIT_REPO_URL`** are set, uploaded car images are pushed to GitHub (clone + commit + push under `/tmp` when `git` is available on the server; otherwise the **GitHub Contents API**). The API stores **`raw.githubusercontent.com`** URLs on each car’s **`images`** array. Uploaded temp files under `/tmp/uploads/cars` are deleted after push.
+
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `GIT_TOKEN` | Yes (for Git flow) | — | GitHub personal access token with **`repo`** scope. Create at [github.com/settings/tokens](https://github.com/settings/tokens). Do not commit this value. |
+| `GIT_REPO_URL` | Yes (for Git flow) | — | HTTPS or SSH URL, e.g. `https://github.com/your-org/your-repo.git` |
+| `GIT_BRANCH` | No | `main` | Branch to commit images to |
+| `GIT_IMAGES_PATH` | No | `uploads/cars` | Folder path inside the repo |
+
+Add **`GIT_TOKEN`** and **`GIT_REPO_URL`** to Vercel (Production + Preview as needed) alongside `MONGODB_URI` and `JWT_SECRET`.
+
+On **`DELETE /api/cars/:id`**, the API attempts to remove each GitHub-hosted image from the repo (best effort).
+
+---
+
 ## Cars (CRM — `/api/cars`)
 
 All routes require **`Authorization: Bearer <token>`** unless noted.
@@ -751,6 +768,27 @@ All routes require **`Authorization: Bearer <token>`** unless noted.
 
 ---
 
+### `POST /api/cars/upload-images`
+
+**Who can call:** users with **`stock_vehicle`** module (same as other car routes)
+
+**Content-Type:** `multipart/form-data`  
+
+**Files:** field name **`images`** (up to 12, max 5 MB each)
+
+**Success 200**
+
+```json
+{
+  "ok": true,
+  "urls": [
+    "https://raw.githubusercontent.com/your-org/your-repo/main/uploads/cars/1734890123-1.jpg"
+  ]
+}
+```
+
+---
+
 ### `POST /api/cars`
 
 **Who can call:** `admin`, `manager`  
@@ -761,11 +799,11 @@ All routes require **`Authorization: Bearer <token>`** unless noted.
 
 | Field           | Required | Example |
 |----------------|----------|---------|
-| `make`         | Yes      | `Hyundai` |
+| `make` / `brand` | Yes    | `Hyundai` |
 | `model`        | Yes      | `i20` |
 | `year`         | Yes      | `2021` |
-| `price`        | Yes      | `650000` |
-| `mileage`      | Yes      | `32000` |
+| `price` / `sellingPrice` | Yes | `650000` |
+| `mileage` / `kilometres` | Yes | `32000` |
 | `fuelType`     | Yes      | `petrol` |
 | `transmission` | Yes      | `manual` |
 | `color`        | Yes      | `White` |

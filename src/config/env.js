@@ -28,9 +28,19 @@ function requireEnv(name) {
   return value;
 }
 
+function optionalEnv(name) {
+  const value = process.env[name]?.trim();
+  return value || undefined;
+}
+
 module.exports = {
   mongodbUri: () => requireEnv('MONGODB_URI'),
   jwtSecret: () => requireEnv('JWT_SECRET'),
   port: portFromEnvFile() ?? (Number(process.env.PORT) || 5000),
   nodeEnv: process.env.NODE_ENV ?? 'development',
+  gitToken: () => optionalEnv('GIT_TOKEN'),
+  gitRepoUrl: () => optionalEnv('GIT_REPO_URL'),
+  gitBranch: () => optionalEnv('GIT_BRANCH') || 'main',
+  gitImagesPath: () => optionalEnv('GIT_IMAGES_PATH') || 'uploads/cars',
+  isGitImageUploadEnabled: () => Boolean(optionalEnv('GIT_TOKEN') && optionalEnv('GIT_REPO_URL')),
 };

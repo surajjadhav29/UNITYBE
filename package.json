@@ -9,6 +9,7 @@
     "seed:admin": "node scripts/seed-admin.js",
     "seed:roles": "node scripts/seed-roles.js",
     "seed:leads": "node scripts/seed-leads.js",
+    "seed:website-cars": "node scripts/seed-website-cars.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],

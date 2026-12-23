@@ -2,17 +2,32 @@ const fs = require('fs');
 const path = require('path');
 const multer = require('multer');
 
-const UPLOAD_DIR = path.join(__dirname, '..', '..', 'uploads', 'cars');
 const MAX_FILES = 12;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
+const VERCEL_UPLOAD_DIR = path.join('/tmp', 'uploads', 'cars');
 
-if (!fs.existsSync(UPLOAD_DIR)) {
-  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+function getUploadDir() {
+  if (process.env.VERCEL) {
+    return VERCEL_UPLOAD_DIR;
+  }
+  return path.join(__dirname, '..', '..', 'uploads', 'cars');
+}
+
+function ensureUploadDir(dir) {
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
 }
 
 const storage = multer.diskStorage({
   destination(_req, _file, cb) {
-    cb(null, UPLOAD_DIR);
+    try {
+      const dir = getUploadDir();
+      ensureUploadDir(dir);
+      cb(null, dir);
+    } catch (err) {
+      cb(err);
+    }
   },
   filename(_req, file, cb) {
     const safe = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
@@ -39,4 +54,4 @@ function imageUrlsFromFiles(files) {
   return files.map((f) => `/uploads/cars/${f.filename}`);
 }
 
-module.exports = { uploadCarImages, imageUrlsFromFiles, UPLOAD_DIR };
+module.exports = { uploadCarImages, imageUrlsFromFiles, getUploadDir };

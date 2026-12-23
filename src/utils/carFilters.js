@@ -16,6 +16,28 @@ function applyCommonFilters(filter, query) {
     filter.make = new RegExp(`^${escapeRegex(String(query.make).trim())}$`, 'i');
   }
 
+  if (query.model != null && String(query.model).trim()) {
+    filter.model = new RegExp(escapeRegex(String(query.model).trim()), 'i');
+  }
+
+  if (query.fuelType != null && String(query.fuelType).trim()) {
+    filter.fuelType = String(query.fuelType).trim().toLowerCase();
+  }
+
+  if (query.transmission != null && String(query.transmission).trim()) {
+    filter.transmission = String(query.transmission).trim().toLowerCase();
+  }
+
+  if (query.q != null && String(query.q).trim()) {
+    const q = escapeRegex(String(query.q).trim());
+    filter.$or = [
+      { make: new RegExp(q, 'i') },
+      { model: new RegExp(q, 'i') },
+      { description: new RegExp(q, 'i') },
+      { color: new RegExp(q, 'i') },
+    ];
+  }
+
   const showOnWebsite = parseOptionalBoolean(query.showOnWebsite);
   if (showOnWebsite !== undefined) {
     filter.showOnWebsite = showOnWebsite;

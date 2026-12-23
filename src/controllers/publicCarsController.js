@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const { Car, toPublicCar } = require('../models/Car');
 const { buildCarFilter } = require('../utils/carFilters');
 const { parsePagination, paginationMeta } = require('../utils/pagination');
@@ -18,4 +19,17 @@ async function listPublicCars(req, res) {
   });
 }
 
-module.exports = { listPublicCars };
+async function getPublicCar(req, res) {
+  const rawId = String(req.params.id || '').trim();
+  let car = await Car.findOne({ websiteSlug: rawId, showOnWebsite: true });
+  if (!car && mongoose.Types.ObjectId.isValid(rawId)) {
+    car = await Car.findOne({ _id: rawId, showOnWebsite: true });
+  }
+  if (!car) {
+    res.status(404).json({ ok: false, message: 'Car not found.' });
+    return;
+  }
+  res.json({ ok: true, car: toPublicCar(car) });
+}
+
+module.exports = { listPublicCars, getPublicCar };
