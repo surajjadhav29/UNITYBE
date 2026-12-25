@@ -1,6 +1,14 @@
-const { Car, FUEL_TYPES, TRANSMISSIONS, CAR_STATUSES, toPublicCar } = require('../models/Car');
+const {
+  Car,
+  FUEL_TYPES,
+  TRANSMISSIONS,
+  CAR_STATUSES,
+  toPublicCar,
+  normalizeCarImages,
+} = require('../models/Car');
 const { buildCarFilter, salespersonCanViewCar, parseOptionalBoolean } = require('../utils/carFilters');
 const { parsePagination, paginationMeta } = require('../utils/pagination');
+const { findCarByRouteId } = require('../utils/carResolve');
 const {
   resolveUploadedImageUrls,
   parseImagesFromBody,
@@ -22,7 +30,7 @@ function normalizeCarStatus(raw) {
 
 function normalizeCarImagesList(images) {
   if (!Array.isArray(images)) return [];
-  return images.map((url) => String(url).trim()).filter(Boolean);
+  return normalizeCarImages({ images });
 }
 
 function parseCarFields(body, { requireAll = false } = {}) {
@@ -97,7 +105,8 @@ async function listCars(req, res) {
 }
 
 async function getCar(req, res) {
-  const car = await Car.findById(req.params.id).populate('createdBy', 'name email');
+  const car = await findCarByRouteId(req.params.id);
+  if (car) await car.populate('createdBy', 'name email');
   if (!car) {
     res.status(404).json({ ok: false, message: 'Car not found.' });
     return;
@@ -129,7 +138,7 @@ async function createCar(req, res) {
 }
 
 async function updateCar(req, res) {
-  const car = await Car.findById(req.params.id);
+  const car = await findCarByRouteId(req.params.id);
   if (!car) {
     res.status(404).json({ ok: false, message: 'Car not found.' });
     return;
@@ -171,7 +180,7 @@ async function uploadCarImagesOnly(req, res) {
 }
 
 async function deleteCar(req, res) {
-  const car = await Car.findById(req.params.id);
+  const car = await findCarByRouteId(req.params.id);
   if (!car) {
     res.status(404).json({ ok: false, message: 'Car not found.' });
     return;
@@ -183,7 +192,7 @@ async function deleteCar(req, res) {
 }
 
 async function toggleWebsite(req, res) {
-  const car = await Car.findById(req.params.id);
+  const car = await findCarByRouteId(req.params.id);
   if (!car) {
     res.status(404).json({ ok: false, message: 'Car not found.' });
     return;

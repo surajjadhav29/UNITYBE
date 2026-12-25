@@ -24,6 +24,7 @@ const DEFAULT_ROLES = [
       'appointments',
       'stock_vehicle',
       'book_vehicle',
+      'contact_us',
     ],
   },
 ];

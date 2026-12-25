@@ -12,6 +12,7 @@ const CRM_MODULES = [
   { key: 'analysis', label: 'Analysis' },
   { key: 'users', label: 'Users' },
   { key: 'team', label: 'Team' },
+  { key: 'contact_us', label: 'Contact Us' },
 ];
 
 const MODULE_KEYS = CRM_MODULES.map((m) => m.key);
@@ -41,7 +42,7 @@ function defaultModulesForAuthRole(role) {
   if (role === 'manager') {
     return MODULE_KEYS.filter((k) => k !== 'users');
   }
-  return ['leads', 'follow_ups', 'appointments', 'stock_vehicle', 'book_vehicle'];
+  return ['leads', 'follow_ups', 'appointments', 'stock_vehicle', 'book_vehicle', 'contact_us'];
 }
 
 module.exports = {

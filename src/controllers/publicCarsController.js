@@ -12,6 +12,7 @@ async function listPublicCars(req, res) {
     Car.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
   ]);
 
+  res.set('Cache-Control', 'no-store, max-age=0');
   res.json({
     ok: true,
     cars: cars.map(toPublicCar),
@@ -29,6 +30,7 @@ async function getPublicCar(req, res) {
     res.status(404).json({ ok: false, message: 'Car not found.' });
     return;
   }
+  res.set('Cache-Control', 'no-store, max-age=0');
   res.json({ ok: true, car: toPublicCar(car) });
 }
 

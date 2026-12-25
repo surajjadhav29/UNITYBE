@@ -28,6 +28,18 @@ carSchema.index({ status: 1, showOnWebsite: 1 });
 carSchema.index({ make: 1, model: 1 });
 carSchema.index({ price: 1 });
 
+/** Ordered URL list; legacy single `image` field on old documents becomes a one-element array. */
+function normalizeCarImages(doc) {
+  const fromArray = Array.isArray(doc.images)
+    ? doc.images.map((url) => String(url).trim()).filter(Boolean)
+    : [];
+  if (fromArray.length) return fromArray;
+  if (doc.image != null && String(doc.image).trim()) {
+    return [String(doc.image).trim()];
+  }
+  return [];
+}
+
 function toPublicCar(doc) {
   const createdBy =
     doc.createdBy && typeof doc.createdBy === 'object' && doc.createdBy._id
@@ -51,7 +63,7 @@ function toPublicCar(doc) {
     transmission: doc.transmission,
     color: doc.color,
     description: doc.description,
-    images: doc.images,
+    images: normalizeCarImages(doc),
     showOnWebsite: doc.showOnWebsite,
     status: doc.status,
     createdBy,
@@ -64,4 +76,11 @@ carSchema.statics.toPublicCar = toPublicCar;
 
 const Car = mongoose.model('Car', carSchema);
 
-module.exports = { Car, FUEL_TYPES, TRANSMISSIONS, CAR_STATUSES, toPublicCar };
+module.exports = {
+  Car,
+  FUEL_TYPES,
+  TRANSMISSIONS,
+  CAR_STATUSES,
+  toPublicCar,
+  normalizeCarImages,
+};

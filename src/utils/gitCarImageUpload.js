@@ -265,26 +265,45 @@ async function deleteCarImagesFromGit(imageUrls) {
   }
 }
 
+function dedupeImageUrls(urls) {
+  const seen = new Set();
+  const out = [];
+  for (const raw of urls) {
+    const url = String(raw).trim();
+    if (!url || seen.has(url)) continue;
+    seen.add(url);
+    out.push(url);
+  }
+  return out;
+}
+
 function parseImagesFromBody(body, uploadedUrls) {
-  const urls = [...uploadedUrls];
+  const uploaded = Array.isArray(uploadedUrls) ? uploadedUrls : [];
+  let fromBody = [];
+
   if (body.images != null) {
     if (typeof body.images === 'string') {
-      try {
-        const parsed = JSON.parse(body.images);
-        if (Array.isArray(parsed)) return parsed.map(String);
-      } catch {
-        /* fall through */
+      const trimmed = body.images.trim();
+      if (trimmed.startsWith('[')) {
+        try {
+          const parsed = JSON.parse(trimmed);
+          if (Array.isArray(parsed)) fromBody = parsed.map(String);
+        } catch {
+          /* ignore */
+        }
+      } else if (trimmed) {
+        fromBody = [trimmed];
       }
     } else if (Array.isArray(body.images)) {
-      return body.images.map(String);
+      fromBody = body.images.map(String);
     }
   }
-  if (body.image != null && String(body.image).trim()) {
-    const primary = String(body.image).trim();
-    const merged = [primary, ...urls.filter((u) => u !== primary)];
-    return merged.length ? merged : urls;
+
+  if (!fromBody.length && body.image != null && String(body.image).trim()) {
+    fromBody = [String(body.image).trim()];
   }
-  return urls;
+
+  return dedupeImageUrls([...fromBody, ...uploaded]);
 }
 
 async function resolveUploadedImageUrls(files) {

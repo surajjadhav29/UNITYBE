@@ -24,6 +24,7 @@ export interface CarRecord {
   transmission: CarTransmission;
   color: string;
   description: string;
+  /** Ordered photo URLs; legacy documents may only have a single `image` field in Mongo. */
   images: string[];
   showOnWebsite: boolean;
   status: CarStatus;

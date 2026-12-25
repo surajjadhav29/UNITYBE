@@ -15,6 +15,10 @@ function errorHandler(err, req, res, _next) {
     res.status(409).json({ ok: false, message: 'Duplicate value.' });
     return;
   }
+  if (err?.name === 'CastError' && err?.path === '_id') {
+    res.status(400).json({ ok: false, message: 'Invalid car id.' });
+    return;
+  }
 
   console.error('[error]', err);
   const status = err.statusCode ?? 500;
